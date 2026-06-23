@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Custom bouquet maker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght=0,500;0,700;1,400&family=Inter:wght=300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f4f5f7;
+            --card-bg: rgba(255, 255, 255, 0.45);
+            --card-border: rgba(0, 0, 0, 0.06);
+            --text-primary: #2c2c2e;
+            --text-secondary: rgba(44, 44, 46, 0.65);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0; padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%; height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            font-family: 'Inter', sans-serif;
+            color: var(--text-primary);
+        }
+
+        .uploaded-background {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-image: url('background123456.avif');
+            background-size: cover;
+            background-position: center;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        canvas {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 2; display: block;
+        }
+
+        .top-interface {
+            position: absolute; top: 24px; left: 24px; right: 24px;
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 4; pointer-events: none;
+        }
+
+        .brand-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.7rem; letter-spacing: 2.5px; font-weight: 600;
+            background: linear-gradient(180deg, #2c2c2e 0%, rgba(44,44,46,0.7) 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        .glass-btn {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            padding: 10px 22px; border-radius: 24px;
+            color: var(--text-primary); font-size: 0.75rem;
+            letter-spacing: 1.5px; text-transform: uppercase;
+            cursor: pointer; pointer-events: auto;
+            transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            font-weight: 500;
+        }
+
+        .glass-btn:hover {
+            border-color: rgba(0,0,0,0.15); transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.6);
+        }
+
+        .bottom-controls {
+            position: absolute; bottom: 20px; left: 50%;
+            transform: translateX(-50%); z-index: 4;
+            display: flex; flex-direction: column; align-items: center;
+            gap: 12px; width: 95%; max-width: 850px;
+        }
+
+        .hint-text {
+            font-size: 0.72rem; letter-spacing: 2.5px;
+            text-transform: uppercase; color: var(--text-secondary);
+            text-align: center; pointer-events: none;
+            font-weight: 600;
+        }
+
+        .flower-dock {
+            display: flex; background: rgba(255, 255, 255, 0.5);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+            padding: 8px; border-radius: 20px; gap: 6px;
+            flex-wrap: wrap; justify-content: center; width: 100%;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.06);
+        }
+
+        .dock-btn {
+            background: transparent; border: 1px solid transparent;
+            color: var(--text-secondary); padding: 8px 14px;
+            border-radius: 12px; cursor: pointer;
+            font-size: 0.78rem; letter-spacing: 0.3px;
+            text-transform: capitalize; transition: all 0.3s ease;
+            display: flex; align-items: center; gap: 6px; white-space: nowrap;
+            font-weight: 500;
+        }
+
+        .dock-btn .dot { width: 8px; height: 8px; border-radius: 50%; }
+        .dock-btn.active { background: rgba(255, 255, 255, 0.8); border-color: rgba(0, 0, 0, 0.05); color: #000; box-shadow: 0 4px 10px rgba(0,0,0,0.04); }
+
+        .btn-arrange {
+            background: linear-gradient(135deg, rgba(255,105,180,0.4) 0%, rgba(142,68,173,0.4) 100%);
+            border: 1px solid rgba(255, 105, 180, 0.5);
+            padding: 14px 40px; border-radius: 30px; font-weight: 600; display: none; margin-top: 5px;
+            letter-spacing: 1px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.15);
+            box-shadow: 0 4px 15px rgba(255,105,180,0.2);
+            cursor: pointer;
+        }
+
+        .side-panel {
+            position: absolute; top: 25%; right: -420px;
+            width: 340px; background: rgba(255, 255, 255, 0.6);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(35px); -webkit-backdrop-filter: blur(35px);
+            padding: 26px; border-radius: 24px; z-index: 5;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.08);
+            display: flex; flex-direction: column; gap: 18px;
+            transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .side-panel.show { right: 40px; }
+        .side-panel h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.6rem; font-weight: 600; }
+        
+        .side-panel input {
+            background: rgba(255,255,255,0.7); border: 1px solid var(--card-border);
+            padding: 14px; border-radius: 12px; color: #000; font-size: 0.95rem; outline: none;
+            letter-spacing: 0.5px; transition: all 0.3s ease;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .side-panel input:focus { border-color: rgba(0,0,0,0.15); background: #fff; }
+
+        .whatsapp-btn {
+            background: linear-gradient(135deg, #25D366 0%, #128C7E 100%) !important;
+            border: none !important; font-weight: 600; color: white !important;
+            box-shadow: 0 4px 15px rgba(37,211,102,0.2) !important;
+        }
+
+        .rearrange-btn {
+            display: none; /* Initially hidden, configured dynamically */
+            background: rgba(255, 255, 255, 0.8) !important;
+            border: 1px solid rgba(0,0,0,0.1) !important;
+            font-weight: 600;
+        }
+
+        @media(max-width: 768px) {
+            .side-panel.show { right: 50%; transform: translateX(50%); top: 12%; width: 88%; }
+            .bottom-controls { bottom: 15px; }
+            .dock-btn { padding: 6px 10px; font-size: 0.7rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="uploaded-background"></div>
+    
+    <div class="top-interface">
+        <div class="brand-title" id="mainTitle">Custom Bouquet Creater</div>
+        <button class="glass-btn" id="audioToggle">Sound: Off</button>
+    </div>
+
+    <canvas id="gardenCanvas"></canvas>
+
+    <div class="side-panel" id="engravingPanel">
+        <h3>Send To Your Partner</h3>
+        <label id="ribbonLabel" style="font-size: 0.65rem; text-transform:uppercase; color: var(--text-secondary); letter-spacing: 1px; font-weight:600;">Gold Foil Ribbon Text</label>
+        <input type="text" id="ribbonText" placeholder="Type message..." value="I Love You" maxlength="32">
+        
+        <button class="glass-btn whatsapp-btn" id="whatsappShareBtn">Share on WhatsApp</button>
+        <button class="glass-btn rearrange-btn" id="rearrangeBtn">← Rearrange Positions</button>
+        <button class="glass-btn" id="saveSnapshotBtn" style="background: rgba(0,0,0,0.04); font-size: 0.7rem;">Save Image To Device</button>
+        <button class="glass-btn" id="resetBtn" style="border:none; color:var(--text-secondary); font-size:0.65rem; background:transparent; box-shadow:none;">Reset Studio</button>
+    </div>
+
+    <div class="bottom-controls" id="controlsContainer">
+        <div class="hint-text" id="actionHint">Plant seeds below & touch screen grid</div>
+        <div class="flower-dock" id="dock"></div>
+        <button class="glass-btn btn-arrange" id="arrangeBtn">Process Ribbon & Tie</button>
+    </div>
+
+    <script>
+        const AudioEngine = {
+            ctx: null, enabled: false,
+            init() { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.enabled = true; },
+            playBloom(type) {
+                if (!this.enabled || !this.ctx) return;
+                let now = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+                let freqs = { rose: 261.63, cherry: 392.00, lotus: 220.00, orchid: 329.63, tulip: 293.66, lily: 440.00, sunflower: 196.00, forgetnot: 523.25, foliage: 164.81, babysbreath: 587.33 };
+                osc.type = freqs[type] ? 'sine' : 'triangle';
+                osc.frequency.setValueAtTime(freqs[type] || 300, now);
+                osc.frequency.exponentialRampToValueAtTime((freqs[type] || 300) * 1.6, now + 0.6);
+                gain.gain.setValueAtTime(0.04, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.9);
+            }
+        };
+
+        document.getElementById('audioToggle').addEventListener('click', (e) => {
+            if (!AudioEngine.ctx) { AudioEngine.init(); e.target.innerText = "Sound: On"; }
+            else { AudioEngine.ctx.close(); AudioEngine.ctx = null; AudioEngine.enabled = false; e.target.innerText = "Sound: Off"; }
+        });
+
+        const canvas = document.getElementById('gardenCanvas');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        let mouse = { x: -1000, y: -1000, active: false, px: -1000, py: -1000 };
+        
+        function handleMove(x, y) {
+            mouse.x = x; mouse.y = y; mouse.active = true;
+            if (mouse.px !== -1000 && (Math.abs(mouse.x - mouse.px) > 2 || Math.abs(mouse.y - mouse.py) > 2)) {
+                for (let i = 0; i < 4; i++) {
+                    particles.push(new Particle(mouse.x, mouse.y, true));
+                }
+            }
+            mouse.px = x; mouse.py = y;
+        }
+
+        window.addEventListener('mousemove', (e) => handleMove(e.clientX, e.clientY));
+        window.addEventListener('touchmove', (e) => handleMove(e.touches[0].clientX, e.touches[0].clientY));
+        window.addEventListener('resize', () => { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; });
+
+        const PALETTES = {
+            rose: { name: 'Rose', petal: '#ff5e7e', center: '#ffeff2', stem: '#2d5a27', role: 'flower' },
+            cherry: { name: 'Cherry', petal: '#ffb7c5', center: '#fff0f5', stem: '#4a2f1b', role: 'flower' },
+            lotus: { name: 'Lotus', petal: '#e67e22', center: '#f1c40f', stem: '#1e824c', role: 'flower' },
+            orchid: { name: 'Orchid', petal: '#9b59b6', center: '#ffffff', stem: '#27ae60', role: 'flower' },
+            tulip: { name: 'Tulip', petal: '#ff4757', center: '#ff7f50', stem: '#346330', role: 'flower' },
+            lily: { name: 'Lily', petal: '#f39c12', center: '#ff7f50', stem: '#2980b9', role: 'flower' },
+            sunflower: { name: 'Sunflower', petal: '#ffa502', center: '#3d1d04', stem: '#27ae60', role: 'flower' },
+            forgetnot: { name: 'Forget-Me-Not', petal: '#2980b9', center: '#f1c40f', stem: '#2ecc71', role: 'flower' },
+            foliage: { name: '🌿 Eucalyptus', petal: '#607d8b', center: '#90a4ae', stem: '#455a64', role: 'filler' },
+            babysbreath: { name: '✨ Baby Breath', petal: '#ffffff', center: '#e0e0e0', stem: '#2ecc71', role: 'filler' }
+        };
+
+        let currentView = 'garden';
+        let selectedType = 'rose';
+        let flowers = []; let particles = []; let butterflies = [];
+        let globalTime = 0; 
+        let arrangementState = { ribbonProgress: 0 };
+
+        const dockEl = document.getElementById('dock');
+        Object.keys(PALETTES).forEach(key => {
+            const btn = document.createElement('button');
+            btn.className = `dock-btn ${key === selectedType ? 'active' : ''}`;
+            btn.innerHTML = `<span class="dot" style="background:${PALETTES[key].petal}"></span>${PALETTES[key].name}`;
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active'); selectedType = key;
+            });
+            dockEl.appendChild(btn);
+        });
+
+        class Flower {
+            constructor(x, clickY, type) {
+                this.originX = x; this.x = x; this.type = type; this.palette = PALETTES[type];
+                this.maxHeight = gsap.utils.clamp(height * 0.25, height * 0.72, height - clickY);
+                this.targetSize = this.palette.role === 'filler' ? gsap.utils.random(8, 14) : gsap.utils.random(18, 26);
+                this.swaySpeed = gsap.utils.random(0.012, 0.022);
+                this.swayAmount = gsap.utils.random(4, 9);
+                this.phaseOffset = Math.random() * Math.PI * 2;
+                this.currentHeight = 0; this.currentSize = 0; this.bloomProgress = 0;
+                
+                this.setNewBouquetGeometry(false); // ≤ 8 is default for initial creation
+                
+                this.bouquetWeight = 0;
+                this.physX = 0; this.targetPhysX = 0;
+                this.initGrowth();
+            }
+
+            setNewBouquetGeometry(isHeavy) {
+                // Calculation to creates perfect chaotic-tight spread loop dynamics
+                this.bouquetHeight = height * (this.palette.role === 'filler' ? 0.44 : 0.54) + gsap.utils.random(-30, 30);
+                this.bouquetAngle = gsap.utils.random(isHeavy ? -Math.PI / 4.5 : -Math.PI / 6, isHeavy ? Math.PI / 4.5 : Math.PI / 6);
+            }
+
+            initGrowth() {
+                let tl = gsap.timeline({ onComplete: () => { AudioEngine.playBloom(this.type); this.sparkle(); } });
+                tl.to(this, { currentHeight: this.maxHeight, duration: 3.5, ease: "power2.out" });
+                tl.to(this, { bloomProgress: 1, currentSize: this.targetSize, duration: 1.5, ease: "back.out(1.2)" }, "-=1.0");
+            }
+
+            sparkle() {
+                for (let i = 0; i < (this.palette.role === 'filler' ? 4 : 10); i++) {
+                    particles.push(new Particle(this.x, height - this.currentHeight, false, this.palette.petal));
+                }
+            }
+
+            draw() {
+                const normalSway = Math.sin(globalTime * this.swaySpeed + this.phaseOffset) * (this.currentHeight / this.maxHeight) * this.swayAmount;
+                const gBaseX = this.originX, gTopX = this.originX + normalSway, gTopY = height - this.currentHeight;
+                
+                // Keep base squeezed together at center always in arrangementState (currentView==studio)
+                let bBaseX = width / 2;
+                let bTopX = (width / 2) + Math.sin(this.bouquetAngle) * this.bouquetHeight;
+                let bTopY = height - Math.cos(this.bouquetAngle) * this.bouquetHeight * 0.9;
+
+                let activeBaseX = gsap.utils.interpolate(gBaseX, bBaseX, this.bouquetWeight);
+                let activeTopX = gsap.utils.interpolate(gTopX, bTopX, this.bouquetWeight);
+                let activeTopY = gsap.utils.interpolate(gTopY, bTopY, this.bouquetWeight);
+
+                if (mouse.active && this.bloomProgress > 0) {
+                    let dx = mouse.x - activeTopX, dy = mouse.y - activeTopY;
+                    let dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist < 140) {
+                        let force = (140 - dist) / 140;
+                        this.targetPhysX = -dx * force * 0.5;
+                    } else { this.targetPhysX *= 0.85; }
+                } else { this.targetPhysX *= 0.85; }
+                this.physX += (this.targetPhysX - this.physX) * 0.1;
+                activeTopX += this.physX;
+
+                ctx.save();
+                if (this.currentHeight > 0) {
+                    ctx.beginPath(); ctx.moveTo(activeBaseX, height);
+                    ctx.quadraticCurveTo(
+                        gsap.utils.interpolate(this.originX + normalSway * 0.4, width / 2, this.bouquetWeight),
+                        gsap.utils.interpolate(height - this.currentHeight * 0.4, height - 120, this.bouquetWeight),
+                        activeTopX, activeTopY
+                    );
+                    ctx.strokeStyle = this.palette.stem;
+                    ctx.lineWidth = gsap.utils.mapRange(0, this.maxHeight, 4.5, 1.2, this.currentHeight);
+                    ctx.lineCap = 'round'; ctx.stroke();
+                }
+
+                if (this.bloomProgress > 0) {
+                    ctx.translate(activeTopX, activeTopY);
+                    if(this.bouquetWeight > 0) ctx.rotate(this.bouquetAngle * this.bouquetWeight);
+                    let breathe = 1 + Math.sin(globalTime * 0.02 + this.phaseOffset) * 0.03;
+                    ctx.scale(breathe * this.bloomProgress, breathe * this.bloomProgress);
+                    
+                    ctx.shadowColor = 'rgba(0,0,0,0.06)';
+                    ctx.shadowBlur = 6;
+                    let sz = this.currentSize;
+
+                    if (this.type === 'rose') {
+                        ctx.fillStyle = this.palette.petal;
+                        let layers = [7, 4], steps = [1, 0.6];
+                        layers.forEach((petals, lIdx) => {
+                            let rScale = steps[lIdx];
+                            for (let i = 0; i < petals; i++) {
+                                ctx.rotate((Math.PI * 2) / petals); ctx.beginPath(); ctx.moveTo(0, 0);
+                                ctx.bezierCurveTo(-sz*0.5*rScale, -sz*0.4*rScale, -sz*0.4*rScale, -sz*1.2*rScale, 0, -sz*1.2*rScale);
+                                ctx.bezierCurveTo(sz*0.4*rScale, -sz*1.2*rScale, sz*0.5*rScale, -sz*0.4*rScale, 0, 0); ctx.fill();
+                            }
+                        });
+                    } else if (this.type === 'cherry') {
+                        ctx.fillStyle = this.palette.petal;
+                        for (let i = 0; i < 5; i++) {
+                            ctx.rotate((Math.PI * 2) / 5); ctx.beginPath(); ctx.moveTo(0, 0);
+                            ctx.bezierCurveTo(-sz*0.4, -sz*0.5, -sz*0.5, -sz*1.1, -sz*0.1, -sz*1.2); ctx.lineTo(0, -sz*1.05); ctx.lineTo(sz*0.1, -sz*1.2);
+                            ctx.bezierCurveTo(sz*0.5, -sz*1.1, sz*0.4, -sz*0.5, 0, 0); ctx.fill();
+                        }
+                    } else if (this.type === 'lotus') {
+                        ctx.fillStyle = this.palette.petal;
+                        for (let layer = 0; layer < 2; layer++) {
+                            let sm = layer === 0 ? 1.2 : 0.8;
+                            for (let i = 0; i < 8; i++) {
+                                ctx.rotate((Math.PI * 2) / 8); ctx.beginPath(); ctx.moveTo(0, 0);
+                                ctx.quadraticCurveTo(-sz * 0.4 * sm, -sz * 0.5 * sm, 0, -sz * sm);
+                                ctx.quadraticCurveTo(sz * 0.4 * sm, -sz * 0.5 * sm, 0, 0); ctx.fill();
+                            }
+                        }
+                    } else if (this.type === 'orchid') {
+                        ctx.fillStyle = this.palette.petal;
+                        ctx.beginPath(); ctx.ellipse(0, -sz * 0.6, sz * 0.4, sz * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+                        ctx.beginPath(); ctx.ellipse(-sz * 0.6, 0, sz * 0.6, sz * 0.4, Math.PI / 6, 0, Math.PI * 2);
+                        ctx.ellipse(sz * 0.6, 0, sz * 0.6, sz * 0.4, -Math.PI / 6, 0, Math.PI * 2); ctx.fill();
+                    } else if (this.type === 'tulip') {
+                        ctx.fillStyle = this.palette.petal;
+                        ctx.beginPath(); ctx.ellipse(0, -sz * 0.2, sz * 0.5, sz * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = this.palette.center; ctx.beginPath();
+                        ctx.ellipse(-sz * 0.22, 0, sz * 0.38, sz * 0.8, Math.PI / 12, 0, Math.PI * 2);
+                        ctx.ellipse(sz * 0.22, 0, sz * 0.38, sz * 0.8, -Math.PI / 12, 0, Math.PI * 2); ctx.fill();
+                    } else if (this.type === 'lily') {
+                        ctx.fillStyle = this.palette.petal;
+                        for (let i = 0; i < 5; i++) {
+                            ctx.rotate((Math.PI * 2) / 5); ctx.beginPath(); ctx.moveTo(0, 0);
+                            ctx.quadraticCurveTo(-sz * 0.22, -sz * 0.5, 0, -sz * 1.25);
+                            ctx.quadraticCurveTo(sz * 0.22, -sz * 0.5, 0, 0); ctx.fill();
+                        }
+                    } else if (this.type === 'sunflower') {
+                        ctx.fillStyle = this.palette.petal;
+                        for (let i = 0; i < 16; i++) {
+                            ctx.rotate((Math.PI * 2) / 16); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-sz * 0.15, -sz * 0.5); ctx.lineTo(0, -sz * 1.1); ctx.lineTo(sz * 0.15, -sz * 0.5); ctx.fill();
+                        }
+                        ctx.fillStyle = this.palette.center; ctx.beginPath(); ctx.arc(0, 0, sz * 0.5, 0, Math.PI * 2); ctx.fill();
+                    } else if (this.type === 'forgetnot') {
+                        ctx.fillStyle = this.palette.petal;
+                        for(let j=0; j<5; j++) {
+                            ctx.rotate((Math.PI*2)/5); ctx.beginPath(); ctx.arc(0, -sz*0.6, sz*0.35, 0, Math.PI*2); ctx.fill();
+                        }
+                    } else if (this.type === 'foliage') {
+                        ctx.fillStyle = this.palette.petal;
+                        for(let m=0; m<3; m++) {
+                            ctx.rotate(Math.PI / 3);
+                            ctx.beginPath(); ctx.ellipse(0, -sz*0.7, sz*1.2, sz*0.7, 0, 0, Math.PI*2); ctx.fill();
+                        }
+                    } else if (this.type === 'babysbreath') {
+                        ctx.fillStyle = this.palette.petal;
+                        for(let k=0; k<5; k++) {
+                            let ox = Math.sin(k * Math.PI/2.5) * sz * 0.8;
+                            let oy = Math.cos(k * Math.PI/2.5) * sz * 0.8;
+                            ctx.beginPath(); ctx.arc(ox, oy, sz*0.4, 0, Math.PI*2); ctx.fill();
+                        }
+                    }
+
+                    if (this.palette.role === 'flower' && this.type !== 'sunflower') {
+                        ctx.fillStyle = this.palette.center; ctx.beginPath(); ctx.arc(0, 0, sz * 0.2, 0, Math.PI * 2); ctx.fill();
+                    }
+                    ctx.shadowBlur = 0;
+                }
+                ctx.restore();
+            }
+        }
+
+        class Particle {
+            constructor(x, y, isWand = false, color = '#ffb7c5') {
+                this.x = x; this.y = y; this.isWand = isWand;
+                this.color = isWand ? gsap.utils.random(['#ff6b81', '#70a1ff', '#7bed9f', '#eccc68']) : color;
+                this.vx = gsap.utils.random(-1.5, 1.5);
+                this.vy = isWand ? gsap.utils.random(0.5, 2.5) : gsap.utils.random(-0.5, -2.0);
+                this.alpha = 0.9;
+                this.size = isWand ? gsap.utils.random(1.5, 3.5) : gsap.utils.random(1.1, 2.3);
+                this.decay = gsap.utils.random(0.012, 0.022);
+            }
+            update() {
+                this.x += this.vx; this.y += this.vy;
+                if(this.isWand) this.vy += 0.04;
+                this.alpha -= this.decay;
+            }
+            draw() {
+                ctx.save(); ctx.globalAlpha = this.alpha; ctx.fillStyle = this.color;
+                if(this.isWand && Math.random() > 0.4) {
+                    ctx.beginPath();
+                    for(let i=0; i<5; i++) {
+                        ctx.lineTo(this.x + Math.cos((18+i*72)*Math.PI/180)*this.size, this.y + Math.sin((18+i*72)*Math.PI/180)*this.size);
+                        ctx.lineTo(this.x + Math.cos((54+i*72)*Math.PI/180)*(this.size*0.4), this.y + Math.sin((54+i*72)*Math.PI/180)*(this.size*0.4));
+                    }
+                    ctx.closePath(); ctx.fill();
+                } else {
+                    ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        class Butterfly {
+            constructor() {
+                this.x = Math.random() * width; this.y = Math.random() * (height * 0.4);
+                this.speedX = gsap.utils.random(0.7, 1.6) * (Math.random() > 0.5 ? 1 : -1);
+                this.speedY = gsap.utils.random(-0.2, 0.2); this.size = gsap.utils.random(4, 5.5);
+                this.color = gsap.utils.random(['#ff6b81', '#9b59b6', '#2980b9']); this.phase = Math.random() * 10;
+            }
+            update() {
+                this.x += this.speedX; this.y += this.speedY; this.phase += 0.22;
+                if (this.x < -20) this.x = width + 20; if (this.x > width + 20) this.x = -20;
+            }
+            draw() {
+                ctx.save(); ctx.translate(this.x, this.y); ctx.fillStyle = this.color;
+                let flap = Math.abs(Math.sin(this.phase));
+                ctx.beginPath(); ctx.ellipse(-this.size * 0.5, 0, this.size * flap, this.size * 1.1, Math.PI/6, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(this.size * 0.5, 0, this.size * flap, this.size * 1.1, -Math.PI/6, 0, Math.PI*2); ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function drawLuxuryWrapper(x, y) {
+            ctx.save();
+            let p = arrangementState.ribbonProgress;
+            if (p <= 0) { ctx.restore(); return; }
+            
+            if (flowers.length > 8) {
+                ctx.globalAlpha = p * 0.15;
+                ctx.fillStyle = '#000000';
+                ctx.beginPath(); ctx.moveTo(x, y + 100); ctx.lineTo(x - 145, y - 110); ctx.lineTo(x - 45, y - 180); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(x, y + 100); ctx.lineTo(x + 145, y - 110); ctx.lineTo(x + 45, y - 180); ctx.closePath(); ctx.fill();
+
+                ctx.globalAlpha = p * 0.45;
+                ctx.strokeStyle = '#2c2c2e'; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(x, y + 100); ctx.lineTo(x - 145, y - 110); ctx.lineTo(x - 45, y - 180); ctx.closePath(); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(x, y + 100); ctx.lineTo(x + 145, y - 110); ctx.lineTo(x + 45, y - 180); ctx.closePath(); ctx.stroke();
+
+                ctx.globalAlpha = p;
+                ctx.fillStyle = '#c0392b'; ctx.shadowBlur = 10; ctx.shadowColor = 'rgba(192, 41, 43, 0.3)';
+                ctx.fillRect(x - 70, y - 15, 140, 30);
+                ctx.beginPath(); ctx.ellipse(x - 60, y, 18, 28, Math.PI/3, 0, Math.PI*2); ctx.ellipse(x + 60, y, 18, 28, -Math.PI/3, 0, Math.PI*2); ctx.fill();
+                ctx.shadowBlur = 0;
+
+                if (p > 0.8) {
+                    let textStr = document.getElementById('ribbonText').value || "";
+                    if(textStr) {
+                        ctx.save();
+                        ctx.font = "italic bold 13px 'Cormorant Garamond', serif";
+                        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+
+                        let goldGrad = ctx.createLinearGradient(x - 50, y - 10, x + 50, y + 10);
+                        goldGrad.addColorStop(0, '#d4af37'); goldGrad.addColorStop(0.3, '#fff4d0');
+                        goldGrad.addColorStop(0.5, '#aa771c'); goldGrad.addColorStop(0.8, '#f3e5ab');
+                        goldGrad.addColorStop(1, '#bf953f');
+
+                        ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
+
+                        let radius = 280;
+                        let letterSpacingAngle = 3.6 * (Math.PI / 180);
+                        let totalArcWidth = (textStr.length - 1) * letterSpacingAngle;
+                        
+                        ctx.translate(x, y + radius - 2);
+                        ctx.rotate(-totalArcWidth / 2);
+
+                        for (let i = 0; i < textStr.length; i++) {
+                            ctx.save(); ctx.translate(0, -radius);
+                            ctx.fillStyle = goldGrad; ctx.fillText(textStr[i], 0, 0);
+                            ctx.restore(); ctx.rotate(letterSpacingAngle);
+                        }
+                        ctx.restore();
+                    }
+                }
+            } else {
+                ctx.globalAlpha = p;
+                ctx.lineWidth = 4.5;
+                ctx.lineCap = 'round';
+                
+                let ropeY = y + 20;
+                let ropeWidth = 50;
+
+                for (let row = -1; row <= 1; row++) {
+                    let cy = ropeY + (row * 5);
+                    let goldGrad = ctx.createLinearGradient(x - ropeWidth, cy, x + ropeWidth, cy);
+                    goldGrad.addColorStop(0, '#8a640f'); goldGrad.addColorStop(0.25, '#fff3a8');
+                    goldGrad.addColorStop(0.5, '#bf953f'); goldGrad.addColorStop(0.75, '#fcf6ba');
+                    goldGrad.addColorStop(1, '#5c4310');
+                    
+                    ctx.strokeStyle = goldGrad;
+                    ctx.beginPath();
+                    for(let rx = x - ropeWidth; rx <= x + ropeWidth; rx += 2) {
+                        let ry = cy + Math.sin(rx * 0.4) * 2;
+                        if(rx === x - ropeWidth) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+                    }
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = '#fcf6ba'; ctx.shadowBlur = 4; ctx.shadowColor = '#bf953f';
+                ctx.beginPath();
+                ctx.arc(x - 25, ropeY + 25, 4.5, 0, Math.PI*2);
+                ctx.arc(x + 25, ropeY + 25, 4.5, 0, Math.PI*2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#bf953f'; ctx.lineWidth = 2; ctx.shadowBlur = 0;
+                ctx.beginPath();
+                ctx.moveTo(x - 25, ropeY + 5); ctx.quadraticCurveTo(x - 32, ropeY + 15, x - 25, ropeY + 25);
+                ctx.moveTo(x + 25, ropeY + 5); ctx.quadraticCurveTo(x + 32, ropeY + 15, x + 25, ropeY + 25);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function render() {
+            globalTime++; ctx.clearRect(0, 0, width, height);
+
+            particles = particles.filter(p => p.alpha > 0);
+            particles.forEach(p => { p.update(); p.draw(); });
+
+            flowers.forEach(flower => flower.draw());
+
+            if (currentView === 'studio' || arrangementState.ribbonProgress > 0) {
+                drawLuxuryWrapper(width / 2, height - 120);
+            }
+
+            if (flowers.length >= 3) {
+                if (butterflies.length < 4) butterflies.push(new Butterfly());
+                butterflies.forEach(b => { b.update(); b.draw(); });
+            }
+
+            requestAnimationFrame(render);
+        }
+
+        window.addEventListener('click', (e) => {
+            if (currentView === 'studio' || e.target.closest('#dock') || e.target.closest('#engravingPanel') || e.target.id === 'audioToggle' || e.target.id === 'arrangeBtn') return;
+            document.getElementById('actionHint').style.opacity = '0.2';
+            flowers.push(new Flower(e.clientX, e.clientY, selectedType));
+            if(flowers.length === 1) gsap.to('#arrangeBtn', { display: 'block', opacity: 1, duration: 0.5 });
+        });
+
+        // 1. Arrange Process Logic (Initially ties it all up)
+        document.getElementById('arrangeBtn').addEventListener('click', (e) => {
+            e.stopPropagation(); currentView = 'studio';
+            gsap.to('#dock, #actionHint, #arrangeBtn', { opacity: 0, y: 40, pointerEvents: 'none', duration: 0.8, stagger: 0.1 });
+            
+            let isHeavy = flowers.length > 8;
+            document.getElementById('mainTitle').innerText = isHeavy ? "Royal Wrapping Bouquet" : "Minimalist Golden Rope Tie";
+            
+            if (!isHeavy) {
+                document.getElementById('ribbonText').style.display = 'none';
+                document.getElementById('ribbonLabel').style.display = 'none';
+            } else {
+                document.getElementById('ribbonText').style.display = 'block';
+                document.getElementById('ribbonLabel').style.display = 'block';
+            }
+
+            // Initially set geometry before morphing stems
+            flowers.forEach(f => f.setNewBouquetGeometry(isHeavy));
+
+            // Smoothly morph stems from garden to center base dori/wrapper anchor point
+            flowers.forEach(f => gsap.to(f, { bouquetWeight: 1, duration: 2.5, ease: "power3.inOut" }));
+            
+            // Fixed GSAP timeline object targeting arrangementState accurately
+            gsap.to(arrangementState, { 
+                ribbonProgress: 1, 
+                duration: 1.5, 
+                delay: 1.0,
+                ease: "power2.out",
+                onComplete: () => { 
+                    // Configuration complete, now configure rearrange logic visibility
+                    document.getElementById('engravingPanel').classList.add('show'); 
+                    document.getElementById('rearrangeBtn').style.display = 'block';
+                } 
+            });
+        });
+
+        // REARRANGE OPTION IMPLEMENTATION (Requirement: Shuffles internal positions ONLY within studio mode)
+        document.getElementById('rearrangeBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            // currentView stays 'studio' -> flowers DO NOT slide back to original garden positions.
+            // We just shuffle the chaotic twist loop mathematics inside draw().
+            
+            let isHeavy = flowers.length > 8;
+
+            // 1. Instantly configures a brand new set of angles/heights for EVERY flower
+            flowers.forEach(f => f.setNewBouquetGeometry(isHeavy));
+
+            // 2. Smoothly updates geometry of existing flowers already anchor at width/2 dori point
+            // This loop forces draw() quadratic curve mathematics to shift targets internally, morphing positions.
+            flowers.forEach(f => gsap.to(f, { bouquetWeight: 1, duration: 2.0, ease: "power3.inOut" }));
+
+            // 3. Optional: Trigger some quick glitter sparkes when rearranged
+            for(let k=0; k<12; k++) {
+                particles.push(new Particle(width/2, height-150, true, '#ffd700'));
+            }
+        });
+
+        document.getElementById('saveSnapshotBtn').addEventListener('click', () => {
+            let l = document.createElement('a'); l.download = 'custom_pastel_botanical.png'; l.href = canvas.toDataURL(); l.click();
+        });
+
+        document.getElementById('whatsappShareBtn').addEventListener('click', () => {
+            let encodedText = encodeURIComponent(`Hey! Look at this stunning pastel art piece I just crafted for you! ✨💐`);
+            window.open(`https://api.whatsapp.com/send?text=${encodedText}`, '_blank');
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => location.reload());
+
+        requestAnimationFrame(render);
+    </script>
+</body>
+</html>
